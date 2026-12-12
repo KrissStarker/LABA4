@@ -1,13 +1,17 @@
+
 package ru.delivery.courierdelivery.config;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+
 import ru.delivery.courierdelivery.domain.Roles;
 import ru.delivery.courierdelivery.domain.Statuses;
 import ru.delivery.courierdelivery.model.Route;
@@ -29,6 +33,15 @@ public class DataSeeder implements ApplicationRunner {
     private final StopRepository stopRepository;
     private final PasswordEncoder passwordEncoder;
 
+    @Value("${SEED_ADMIN_PASSWORD}")
+    private String adminPassword;
+
+    @Value("${SEED_OPERATOR_PASSWORD}")
+    private String operatorPassword;
+
+    @Value("${SEED_SENDER_PASSWORD}")
+    private String senderPassword;
+
     public DataSeeder(
             UserRepository userRepository,
             RouteRepository routeRepository,
@@ -46,36 +59,34 @@ public class DataSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
-        if (userRepository.findByEmailIgnoreCase("admin@example.com").isEmpty()) {
-            User admin = new User();
-            admin.setName("Админ");
-            admin.setEmail("admin@example.com");
-            admin.setRole(Roles.ADMIN);
-            admin.setStatus("ACTIVE");
-            admin.setPasswordHash(passwordEncoder.encode("Admin123!"));
-            userRepository.save(admin);
-        }
-        if (userRepository.findByEmailIgnoreCase("operator@example.com").isEmpty()) {
-            User op = new User();
-            op.setName("Оператор");
-            op.setEmail("operator@example.com");
-            op.setRole(Roles.OPERATOR);
-            op.setStatus("ACTIVE");
-            op.setPasswordHash(passwordEncoder.encode("Operator1"));
-            userRepository.save(op);
-        }
-        if (userRepository.findByEmailIgnoreCase("sender@example.com").isEmpty()) {
-            User sender = new User();
-            sender.setName("Иван Отправитель");
-            sender.setEmail("sender@example.com");
-            sender.setRole(Roles.SENDER);
-            sender.setStatus("ACTIVE");
-            sender.setPasswordHash(passwordEncoder.encode("Sender123"));
-            userRepository.save(sender);
-        }
+
+        seedUser(
+                "admin@example.com",
+                "Админ",
+                Roles.ADMIN,
+                adminPassword
+        );
+
+        seedUser(
+                "operator@example.com",
+                "Оператор",
+                Roles.OPERATOR,
+                operatorPassword
+        );
+
+        seedUser(
+                "sender@example.com",
+                "Иван Отправитель",
+                Roles.SENDER,
+                senderPassword
+        );
 
         if (routeRepository.count() == 0) {
-            User sender = userRepository.findByEmailIgnoreCase("sender@example.com").orElseThrow();
+
+            User sender = userRepository
+                    .findByEmailIgnoreCase("sender@example.com")
+                    .orElseThrow();
+
             Route route = new Route();
             route.setRouteDate(LocalDate.of(2026, 10, 20));
             route.setMaxWeight(new BigDecimal("15.000"));
@@ -115,5 +126,34 @@ public class DataSeeder implements ApplicationRunner {
             sh3.setStatus(Statuses.SHIPMENT_CREATED);
             shipmentRepository.save(sh3);
         }
+    }
+
+    private void seedUser(
+            String email,
+            String name,
+            String role,
+            String rawPassword
+    ) {
+        if (rawPassword == null || rawPassword.isBlank()) {
+            throw new IllegalStateException(
+                    "Не задан пароль для тестового пользователя: " + email
+            );
+        }
+
+        User user = userRepository
+                .findByEmailIgnoreCase(email)
+                .orElse(null);
+
+        if (user == null) {
+            user = new User();
+            user.setEmail(email);
+            user.setName(name);
+            user.setRole(role);
+            user.setStatus("ACTIVE");
+        }
+
+        user.setPasswordHash(passwordEncoder.encode(rawPassword));
+
+        userRepository.save(user);
     }
 }
