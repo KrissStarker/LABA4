@@ -15,13 +15,6 @@ REST-сервис учёта посылок и маршрутов с HTTP Basic 
 
 Пароли хранятся как BCrypt.
 
-## Учётные записи по умолчанию
-
-| Email | Пароль | Роль |
-| admin@example.com | Admin123! | ADMIN |
-| operator@example.com | Operator1 | OPERATOR |
-| sender@example.com | Sender123 | SENDER |
-
 ## CSRF
 
 1. `GET /api/auth/csrf` — получить токен  
